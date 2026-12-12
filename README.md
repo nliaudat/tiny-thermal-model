@@ -2,7 +2,13 @@
 
 Room temperature forecasting for floor heating, small enough to run on an ESP32.
 
-**Status: design notes only.** No model has been trained and no code has been written.
+**Status (December 2026): experimental.** Models are trained and evaluated on a PC. Nothing has run on an ESP32 or controlled a heating system.
+
+| Part | State |
+|---|---|
+| Temperature forecast, 1 to 48 h ahead, real data of four rooms | About 9 % better than "the temperature does not change" on the latest winters. Worse than that on a room it never trained on |
+| Valve controller for any room, trained on **simulated** rooms | Better than a tanh curve and PI in simulation only |
+| Choosing the valve from the forecast | Not possible yet: the real data has no valve openings |
 
 ## Goal
 
@@ -25,11 +31,26 @@ The model **predicts the temperature, it does not command the valve**. The contr
 - [Design](docs/design.md): model, inputs, deployment on the ESP32
 - [Data and evaluation](docs/data.md): data needed, risks, how to judge a model
 - [Prior art](docs/prior-art.md): existing models and projects
+- [Floor heating inertia](docs/floor-heating-inertia.md): how slowly floor heating reacts, with references
+- [Forecast model study](docs/model-study.md): which inputs and models were tested, and the results
+
+The first two predate the code and describe the initial plan.
+
+## Code
+
+| Folder | Contents |
+|---|---|
+| [tools/raw_convert](tools/raw_convert/README.md) | Turns raw per-minute CSV files into the training table |
+| [tools/influx_import](tools/influx_import/README.md) | Exports the history from InfluxDB |
+| `tools/analysis` | Measures how slowly the rooms react |
+| [model](model/README.md) | Training, evaluation, quantization |
+
+Data and trained models are not in the repository: they come from a private home.
 
 ## Next steps
 
-1. Export the history of one thermal zone.
-2. Measure two baselines: "the temperature does not change", and a simple thermal (RC) model.
-3. Train a first small network and compare it on days it has never seen.
-4. Run the best model for a few weeks without letting it control anything.
+1. Check the forecast on the rest of winter 2026/27, which took no part in choosing it.
+2. Record the valve openings, so that a model can learn what heating does.
+3. Get data from more rooms and homes, to make it work for any room.
+4. Run a model on the ESP32 without letting it control anything.
 5. Only then, let it choose valve openings.
