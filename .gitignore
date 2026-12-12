@@ -1,0 +1,9 @@
+# Home history and credentials stay local: this repository is public
+data/
+*.csv
+*.parquet
+.env
+secrets.yaml
+
+__pycache__/
+.venv/
