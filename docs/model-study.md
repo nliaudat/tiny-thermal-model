@@ -1,0 +1,89 @@
+# Forecast model study
+
+December 2026. Real measurements from `data/raw_data` only. Reproduce with:
+
+```powershell
+python model/forecast.py
+```
+
+The model predicts how the room temperature changes 1 to 48 hours ahead. It does not know which room it is.
+
+| Data | Winters |
+|---|---|
+| Training | 2022/23 and 2023/24 |
+| Validation: stops the training, chooses the inputs | 2024/25 |
+| Test: only reported | 2025/26 and 2026/27 up to November |
+
+Errors are mean absolute errors in °C on the test winters. "No change" assumes the temperature stays as it is.
+
+## Result
+
+| | 1 h | 3 h | 6 h | 12 h | 24 h | 48 h |
+|---|---|---|---|---|---|---|
+| No change | 0.077 | 0.140 | 0.200 | 0.256 | 0.289 | 0.388 |
+| Network, trained 2022-24 | 0.081 | 0.143 | 0.197 | 0.245 | 0.293 | 0.383 |
+| **Network, 2024/25 added** | **0.075** | **0.126** | **0.174** | **0.225** | **0.281** | **0.373** |
+
+The final model is 7 % better than "no change" on average, and up to 13 % at 6 hours.
+
+It has two hidden layers (32 and 16 neurons) and 30 inputs: the present values, 48 hours of history, and the time of day and of year.
+
+## What was tested
+
+| Change | Effect on the test winters |
+|---|---|
+| Add the 2024/25 winter to the training | **Clear gain**: from 0.5 % worse to 7 % better than "no change" |
+| Add 48 h of history | Large gain over the 4 present values alone (network: from 12 % worse to about level) |
+| Add time of day and of year | Very small |
+| Add the water temperatures (training on 2024/25 only) | Gain: from 11 % to 6 % worse than "no change" |
+| Add a perfect weather forecast | None |
+| Linear model instead of a network | Slightly worse with history, better with 4 inputs only |
+| Much larger model (gradient boosting) | Better up to 6 h, worse at 24 and 48 h: no large reserve left |
+| Predict a room never seen in training | 12 % worse than "no change" |
+
+## Reading the result
+
+- **The data matters more than the model.** The one clear gain came from training on a winter heated the same way as the test. The first two training winters used another control formula.
+- **Not yet fit for any room.** On a room it never saw, the model is worse than "no change". Four rooms of one house are too few to learn from.
+- **The gains are small** because the rooms are held very steady.
+- **It does not choose the heating.** It has no valve input, so it cannot say what another opening would do.
+
+The retraining was tried after seeing the other test results, so treat its 7 % as slightly optimistic until another winter confirms it. Three training seeds differed by 0.006 °C at most.
+
+## Second round
+
+Reproduce with `python model/improve.py`. Each change was judged on two earlier winters (train on the winters before, judge on 2023/24 and on 2024/25). Scores are the error relative to "no change": below 1 is better.
+
+| Change | 2023/24 | 2024/25 | Mean |
+|---|---|---|---|
+| As before | 0.933 | 1.050 | 0.991 |
+| Smaller network, 16 and 8 neurons | 0.938 | 1.008 | 0.973 |
+| Latest training winter counts double | 0.933 | 1.025 | 0.979 |
+| History up to 96 h | 0.934 | 1.040 | 0.987 |
+| Stronger regularisation | 0.933 | 1.045 | 0.989 |
+| Larger network, 64 and 32 neurons | 0.924 | 1.106 | 1.015 |
+| Heating calculated from the control formulas | 0.940 | 1.095 | 1.017 |
+| A sample every 5 minutes instead of 15 | 0.948 | 1.294 | 1.121 |
+
+No single change made a clear difference, and combining the helpful ones did not help (1.003). More samples of the same winters add nothing.
+
+**Averaging five models** (the smaller network, five random starts) did help on the test winters:
+
+| | 1 h | 3 h | 6 h | 12 h | 24 h | 48 h | vs no change |
+|---|---|---|---|---|---|---|---|
+| Single model, first round | 0.075 | 0.126 | 0.174 | 0.225 | 0.281 | 0.373 | -7.1 % |
+| Smaller network, single | 0.075 | 0.127 | 0.176 | 0.223 | 0.282 | 0.377 | -6.8 % |
+| **Average of five** | **0.074** | **0.124** | **0.171** | **0.218** | **0.277** | **0.368** | **-8.8 %** |
+
+The five are merged into one network of 80 and 40 neurons with identical output, so the device runs a single file per horizon (about 25 KB each). The test winters have now been looked at several times: the next winter is the real check.
+
+## Next improvements
+
+1. Retrain after each winter.
+2. Add the water temperatures to the main model once two winters have them.
+3. Record more rooms, or rooms of other homes, to make it work for any room.
+4. Record the valve openings, so that the model can be used to choose them.
+
+## Files
+
+`model/output/forecast_<hours>h.tflite` (last written by `improve.py`, the merged model), one per horizon, with a `[1, 30]` input and a `[1, 1]` output in °C. The inputs are computed features, listed in order in `model/output/forecast_report.json`, not raw values. Not tested on an ESP32.

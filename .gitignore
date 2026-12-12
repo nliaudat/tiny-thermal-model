@@ -7,3 +7,6 @@ secrets.yaml
 
 __pycache__/
 .venv/
+
+# Trained from private history
+model/output/

@@ -1,0 +1,9 @@
+numpy
+pandas
+tensorflow
+ai-edge-litert
+torch
+onnx
+esp-ppq
+scikit-learn
+pyarrow
