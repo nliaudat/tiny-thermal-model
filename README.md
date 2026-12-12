@@ -28,6 +28,14 @@ The model **predicts the temperature, it does not command the valve**. The contr
 
 ## Documents
 
+How to:
+
+1. [Collect data](docs/collecting.md): what to record, export, training tables
+2. [Train](docs/training.md): set up, which script, how to judge the result
+3. [Use the model files](docs/using-the-models.md): inputs, outputs, precautions
+
+Background:
+
 - [Design](docs/design.md): model, inputs, deployment on the ESP32
 - [Data and evaluation](docs/data.md): data needed, risks, how to judge a model
 - [Prior art](docs/prior-art.md): existing models and projects
