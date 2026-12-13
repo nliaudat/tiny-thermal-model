@@ -16,6 +16,8 @@ The model predicts how the room temperature changes 1 to 48 hours ahead. It does
 
 Errors are mean absolute errors in °C on the test winters. "No change" assumes the temperature stays as it is.
 
+The study ran in steps. **The model now used is the one under [One model for the device](#one-model-for-the-device): 8.8 % better than "no change".** The first result below is its starting point.
+
 ## Result
 
 | | 1 h | 3 h | 6 h | 12 h | 24 h | 48 h |
@@ -24,7 +26,7 @@ Errors are mean absolute errors in °C on the test winters. "No change" assumes 
 | Network, trained 2022-24 | 0.081 | 0.143 | 0.197 | 0.245 | 0.293 | 0.383 |
 | **Network, 2024/25 added** | **0.075** | **0.126** | **0.174** | **0.225** | **0.281** | **0.373** |
 
-The final model is 7 % better than "no change" on average, and up to 13 % at 6 hours.
+This first model was 7 % better than "no change" on average, and up to 13 % at 6 hours.
 
 It has two hidden layers (32 and 16 neurons) and 30 inputs: the present values, 48 hours of history, and the time of day and of year.
 
@@ -75,7 +77,7 @@ No single change made a clear difference, and combining the helpful ones did not
 | Smaller network, single | 0.075 | 0.127 | 0.176 | 0.223 | 0.282 | 0.377 | -6.8 % |
 | **Average of five** | **0.074** | **0.124** | **0.171** | **0.218** | **0.277** | **0.368** | **-8.8 %** |
 
-The five are merged into one network of 80 and 40 neurons with identical output, so the device runs a single file per horizon (about 25 KB each). The test winters have now been looked at several times: the next winter is the real check.
+The five are merged into one network of 80 and 40 neurons with identical output. The test winters have now been looked at several times: the next winter is the real check.
 
 ## One model for the device
 

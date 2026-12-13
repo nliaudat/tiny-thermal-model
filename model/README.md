@@ -8,6 +8,14 @@ From the repository root:
 pip install -r model/requirements.txt
 ```
 
+| Script | Does |
+|---|---|
+| `general.py` | The forecast model for the device: `forecast_model.h`, `forecast.tflite` |
+| `valve.py` | The valve model from real records: `valve_model.h`, `valve.tflite` |
+| `forecast.py`, `improve.py` | Studies behind the forecast model; files in `output/per_horizon/` |
+| `score.py` | Scores `forecast.tflite` on new data |
+| `controller.py`, `calibrate.py`, `quantize.py` | Controllers trained on simulated rooms, and their int8 versions |
+
 ## Controller for any room
 
 `controller.py` trains a valve controller on **simulated** floor heated rooms, so it uses no household history.
@@ -57,7 +65,11 @@ The `.espdl` models take **scaled features**, not raw values: `(target-room)/2`,
 
 ## Forecast on real data
 
-`forecast.py` compares inputs and models on `data/training/real_1min.parquet` and exports the chosen one. See [the study](../docs/model-study.md).
+```powershell
+python model/general.py
+```
+
+One model for 1 to 48 hours ahead, from `data/training/real_1min.parquet`: 30 features in, six temperature changes out, 8.8 % better than assuming no change on 2025/26 onwards. See [the study](../docs/model-study.md).
 
 ## Valve model from real data
 
@@ -77,4 +89,4 @@ Tested in simulated rooms only:
 | tanh 0.70 | 0.98 | 48 % | +0.07 °C | 1.16 |
 | PI | 0.91 | 55 % | +0.29 °C | 1.06 |
 
-It opens about 1 % at target, 10 % when 0.25 °C too cold, 44 % at 0.5 °C and 98 % at 1 °C. The weather changes the result little. A steeper version without the margin kept more time within 0.5 °C (55 %) but ran 0.36 °C warm.
+It opens about 1 % at target, 10 % when 0.25 °C too cold, 44 % at 0.5 °C and 98 % at 1 °C. The weather changes the result little. A steeper version without the margin kept more time within 0.5 °C (55 %) but ran 0.36 °C warm. See [the study](../docs/valve-study.md). Simulated results from `controller.py` above use other rooms and are not comparable with this table.

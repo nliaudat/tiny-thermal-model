@@ -1,6 +1,6 @@
 # Using the model files
 
-What each file in `model/output/` expects. **None has run on an ESP32 or controlled a heating system.** For the forecast, an ESPHome package that only publishes predictions is in [esphome](../esphome/README.md); it computes the inputs below. The wider plan is in [design.md](design.md).
+What each file in `model/output/` expects. **None has run on an ESP32 or controlled a heating system.** For the forecast, an ESPHome package that only publishes predictions is in [esphome](../esphome/README.md); it computes the inputs below. There is no package for the valve models yet. The wider plan is in [design.md](design.md).
 
 | File | Made by | Input | Output |
 |---|---|---|---|
@@ -14,6 +14,16 @@ What each file in `model/output/` expects. **None has run on an ESP32 or control
 | `controller_need_*.espdl` | `quantize.py` | 5 **scaled** features | valve 0 to 1 |
 
 `forecast_model.h` is the same model as plain C++, with a `thermal::predict(features, change)` function and no library. It is what the ESPHome package runs; `tflite_tabular` cannot read six outputs as values. All `.tflite` files take and give float32. Temperatures are in °C and solar radiation in W/m².
+
+## Valve model
+
+```cpp
+#include "valve_model.h"
+
+float valve = thermal_valve::valve_opening(outdoor, solar, room, target);  // 0 to 1
+```
+
+Nothing to store and no waiting after a restart. It opens about 1 % at target, 44 % when 0.5 °C too cold and 98 % at 1 °C. The model does not check its inputs: handle a missing sensor before calling it. Results and limits are in [valve-study.md](valve-study.md).
 
 ## Forecast inputs
 

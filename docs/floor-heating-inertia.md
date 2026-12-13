@@ -88,7 +88,7 @@ On a few mild, cloudy days: close the valves of one zone for 24 hours, then open
 
 - Give the model history. The training table holds 48 hours of it.
 - Predict several horizons, from 1 to 48 hours.
-- A controller reacting only to the present error acts too late for a heavy floor. In a first test with a linear model, however, 48 hours of history improved predictions only slightly, at 6 and 12 hours.
+- A controller reacting only to the present error acts too late for a heavy floor. With a linear model, 48 hours of history improved predictions only slightly; with a small network it helped clearly ([model study](model-study.md)). For choosing the valve opening it added almost nothing ([valve study](valve-study.md)).
 - Judge any model against "the temperature stays the same", which is hard to beat in a steadily controlled house.
 
 ## References

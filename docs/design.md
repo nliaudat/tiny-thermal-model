@@ -1,6 +1,10 @@
 # Design
 
-Proposals, not yet implemented or tested.
+Proposals written before the code. What was built differs:
+
+- The forecast has no valve input, as the records hold no valve openings, so "predict, then choose" is not possible yet. A separate [valve model](valve-study.md) predicts the opening directly.
+- The device runs plain C++ headers, so neither `tflite_tabular` nor the component sketched below is needed.
+- Nothing has run on an ESP32.
 
 ## Predict, then choose
 

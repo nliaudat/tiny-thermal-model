@@ -28,6 +28,8 @@ pip install -r model/requirements.txt
 |---|---|---|---|
 | Forecast the room temperature | `forecast.py` | `data/training/real_1min.parquet` | No |
 | Improve that forecast | `improve.py` | the same | No |
+| The forecast model for the device | `general.py` | the same | No |
+| Valve model from real records | `valve.py` | the same | Output |
 | Controller learned in simulated rooms | `controller.py` | nothing | Output |
 | Adapt that controller to your rooms | `calibrate.py` | `data/real/rooms_15min.csv`, `controller.py` | Output |
 | int8 files for ESP-DL | `quantize.py` | `controller.py` | Output |
@@ -62,9 +64,18 @@ The winters are written in the scripts, not given as options:
 |---|---|---|---|---|
 | `forecast.py` | `TRAIN`, `VALIDATION`, `TEST` | 2022/23, 2023/24 | 2024/25 | 2025/26 on |
 | `improve.py` | `FOLDS`, `main()` | earlier winters | 2023/24, 2024/25 | 2025/26 on |
+| `general.py`, `valve.py` | `TRAIN`, `TEST` | 2022/23 to 2024/25 | none (March and April 2025 stop the training) | 2025/26 on |
 | `calibrate.py` | `TEST_SEASONS` | the older ones | none | 2025/26 on |
 
 With other data, change them first. `forecast.py` needs at least three winters, the last one for the test, and its two extra comparisons (water temperatures, "latest winter added") name `2024-25` and two dates of 2025: adapt or remove them. It also turns times into `Europe/Zurich` for the time of day.
+
+## Valve model
+
+```powershell
+python model/valve.py
+```
+
+Trains on the recorded winters with the hindsight correction, searches the correction settings in simulated rooms, and writes `valve_model.h` and `valve.tflite`. The settings tried are `AHEAD`, `GAINS`, `MARGINS` and `MAX_OFFSET` in the script; `TANH_SINCE` and the formulas in `records()` belong to this home. See [valve-study.md](valve-study.md).
 
 ## Controller
 
@@ -96,7 +107,7 @@ Makes the int8 `.espdl` files. See [model/README.md](../model/README.md#quantiza
 - Choose on validation winters, then look at the test winters. Every further look makes the test score more optimistic.
 - A simulated result says nothing certain about a real room.
 
-Results so far: [model-study.md](model-study.md) and [model/README.md](../model/README.md).
+Results so far: [model-study.md](model-study.md), [valve-study.md](valve-study.md) and [model/README.md](../model/README.md).
 
 ## Each new winter
 
@@ -104,7 +115,7 @@ Results so far: [model-study.md](model-study.md) and [model/README.md](../model/
 2. First score the existing model on the new winter: it is the only untouched test.
 3. Then move that winter into training and train again.
 
-For step 2, after rebuilding the tables, score the exported forecast files. Give the first day of the new data:
+For step 2, after rebuilding the tables, score the forecast model. Give the first day of the new data:
 
 ```powershell
 python model/score.py --since 2026-12-01

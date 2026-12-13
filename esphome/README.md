@@ -23,4 +23,6 @@ esphome run esphome/example.yaml
 
 ## Checking the forecasts
 
-Record the forecast sensors in Home Assistant and compare each with the temperature measured that many hours later. To score the same models on new raw data on a PC, use `model/score.py`.
+Record the forecast sensors in Home Assistant and compare each with the temperature measured that many hours later. To score the same model on new raw data on a PC, use `model/score.py`.
+
+This package does the forecast only. The [valve model](../docs/using-the-models.md#valve-model) is not part of it.

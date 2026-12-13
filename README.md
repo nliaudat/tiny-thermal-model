@@ -1,30 +1,33 @@
 # tiny-thermal-model
 
-Room temperature forecasting for floor heating, small enough to run on an ESP32.
+Temperature forecasting and valve control models for floor heating, small enough to run on an ESP32.
 
 **Status (December 2026): experimental.** Models are trained and evaluated on a PC. Nothing has run on an ESP32 or controlled a heating system.
 
 | Part | State |
 |---|---|
-| Temperature forecast, 1 to 48 h ahead, real data of four rooms | About 9 % better than "the temperature does not change" on the latest winters. Worse than that on a room it never trained on |
-| Valve controller for any room, trained on **simulated** rooms | Better than a tanh curve and PI in simulation only |
+| Temperature forecast 1 to 48 h ahead, real data of four rooms, one model | About 9 % better than assuming the temperature does not change, on the latest winters. On a room it never trained on, worse than assuming no change |
+| [Valve model](docs/valve-study.md) from real records, four present values in | In simulation, slightly better than a tanh curve, not better than PI |
+| Valve controller trained on **simulated** rooms | With a heating-need input, better than tanh and PI in simulation |
 | Choosing the valve from the forecast | Not possible yet: the real data has no valve openings |
 
 ## Goal
 
 A heated floor reacts hours late. A controller that only looks at the current temperature error cannot anticipate: it closes the valves after the room has overshot, and opens them after the room has cooled.
 
-This project aims to predict the room temperature a few hours ahead with a small TensorFlow Lite model, so that a controller can choose the valve opening accordingly.
+This project trains small models for two questions:
 
-The model **predicts the temperature, it does not command the valve**. The controller tries several openings, keeps the one whose prediction is closest to the target, and falls back to its normal curve when no prediction is available.
+- **What will the room temperature be?** A forecast 1 to 48 hours ahead.
+- **How far should the valve open?** A valve model that uses only what is known now.
+
+On the device they run as plain C++ headers, without a machine learning library. The existing control curve stays as the fallback.
 
 ## Related projects
 
 | Project | Role |
 |---|---|
 | [floor-heating-controller](https://github.com/nliaudat/floor-heating-controller) | ESPHome controller for the motorized valves. Heating logic and safety fallback stay there |
-| [esphome_ai_component](https://github.com/nliaudat/esphome_ai_component) | TFLite Micro runtime for ESPHome, used for inference |
-| tiny-thermal-model (this one) | Data preparation, training, evaluation and the resulting model |
+| tiny-thermal-model (this one) | Data preparation, training, evaluation and the resulting models |
 
 ## Documents
 
@@ -41,6 +44,7 @@ Background:
 - [Prior art](docs/prior-art.md): existing models and projects
 - [Floor heating inertia](docs/floor-heating-inertia.md): how slowly floor heating reacts, with references
 - [Forecast model study](docs/model-study.md): which inputs and models were tested, and the results
+- [Valve model study](docs/valve-study.md): how the valve model learns, and how it compares
 
 The first two predate the code and describe the initial plan.
 
@@ -61,4 +65,4 @@ Data and trained models are not in the repository: they come from a private home
 2. Record the valve openings, so that a model can learn what heating does.
 3. Get data from more rooms and homes, to make it work for any room.
 4. Run the [prediction-only package](esphome/README.md) on an ESP32. It is validated, not yet compiled.
-5. Only then, let it choose valve openings.
+5. Test the valve model against PI on one real room, before letting either replace the present curve.
