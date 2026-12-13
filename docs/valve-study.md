@@ -56,3 +56,4 @@ Opening by how much the room is too cold (outdoor 2 °C, 50 W/m², room 21 °C):
 - The output depends mostly on the gap to the target; weather changes it little.
 - Each setting was trained once for the search. Results differ noticeably between training runs, so small differences in these tables mean little.
 - Simulation only: it has not controlled a real room.
+- These tests had no sensor noise. With noise, this model moves the valves far more: see [comparison.md](comparison.md).
