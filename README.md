@@ -45,7 +45,7 @@ Background:
 - [Floor heating inertia](docs/floor-heating-inertia.md): how slowly floor heating reacts, with references
 - [Forecast model study](docs/model-study.md): which inputs and models were tested, and the results
 - [Valve model study](docs/valve-study.md): how the valve model learns, and how it compares
-- [Comparison with tanh and PI](docs/comparison.md): every controller under identical conditions
+- [Comparison with linear, tanh and PI](docs/comparison.md): every controller under identical conditions
 
 The first two predate the code and describe the initial plan.
 

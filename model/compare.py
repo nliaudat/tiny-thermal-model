@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Every controller of this repository against tanh and PI, under identical conditions.
+"""Every controller of this repository against linear, tanh and PI, under identical conditions.
 
 All of them drive the same simulated floor heated rooms (the room model of
 controller.py) with the same weather and targets. Two kinds of weather:
@@ -7,7 +7,8 @@ controller.py) with the same weather and targets. Two kinds of weather:
     measured    outdoor temperature, sun and targets of 2025/26 onwards, from data/
 
 Run controller.py, calibrate.py and valve.py first: their models are read from
-model/output/. The linear formula is the one this home used until September 2024.
+model/output/. The linear formula is that of heating_channel_linear.yaml in
+floor-heating-controller; this home used it until September 2024.
 """
 import argparse
 import json
@@ -110,7 +111,7 @@ def main():
         "tanh 0.70": c.tanh_curve(0.70),
         "tanh 2.0": c.tanh_curve(2.0),
         "PI": c.pi_controller,
-        "Old linear formula": linear_formula,
+        "Linear": linear_formula,
         "Valve model from real records": from_header(out / "valve_model.h"),
         "Simulated-room model, 4 inputs": saved(out / "controller.pt", "basic"),
         "Simulated-room model, with heating need": saved(out / "controller_need.pt", "need"),
