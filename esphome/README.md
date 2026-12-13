@@ -6,7 +6,7 @@ Publishes the predicted room temperature 1, 3, 6, 12, 24 and 48 hours ahead, so 
 
 ## Use
 
-1. Train the model, which is not in the repository: `python model/general.py`. It writes `model/output/forecast_model.h`, plain C++ that needs no extra component.
+1. The model is included: `model/output/forecast_model.h`, plain C++ that needs no extra component. To train it again: `python model/general.py`.
 2. Change the entity ids in `example.yaml`.
 3. Add `wifi_ssid` and `wifi_password` to a `secrets.yaml` in this folder.
 

@@ -14,5 +14,8 @@ secrets.yaml
 __pycache__/
 .venv/
 
-# Trained models: built by the scripts
-model/output/
+# Trained models: built by the scripts. Only the forecast model is published.
+model/output/*
+!model/output/forecast.tflite
+!model/output/forecast_model.h
+!model/output/forecast_report.json

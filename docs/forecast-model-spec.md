@@ -12,7 +12,7 @@ predicted temperature in H hours = room temperature now + output for H
 
 ## The file
 
-`model/output/forecast.tflite`, written by `python model/general.py`. It is not in this repository (`model/output/` is ignored by Git): build it, or copy it.
+`model/output/forecast.tflite`, written by `python model/general.py`. It is included in this repository, with the same model as plain C++ (`forecast_model.h`) and the list of its inputs (`forecast_report.json`). Running `general.py` again replaces them, and the test values below then no longer apply.
 
 | Property | Value |
 |---|---|
