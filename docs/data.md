@@ -11,7 +11,7 @@
 | Outdoor temperature | Heat loss |
 | Solar radiation | Free heat |
 
-With Home Assistant and InfluxDB, check for changes of entity or field names over time. A valve can move from a `sensor` position to the `current_position` field of a `cover`, and the export has to join both.
+Check for changes of entity or field names over time. A valve can move from a `sensor` position to the `current_position` field of a `cover`, and the records have to join both.
 
 ## Main risk: data recorded under control
 

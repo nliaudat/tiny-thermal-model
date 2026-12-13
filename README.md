@@ -49,16 +49,16 @@ The first two predate the code and describe the initial plan.
 | Folder | Contents |
 |---|---|
 | [tools/raw_convert](tools/raw_convert/README.md) | Turns raw per-minute CSV files into the training table |
-| [tools/influx_import](tools/influx_import/README.md) | Exports the history from InfluxDB |
 | `tools/analysis` | Measures how slowly the rooms react |
 | [model](model/README.md) | Training, evaluation, quantization |
+| [esphome](esphome/README.md) | Forecasting on an ESP32, without controlling anything |
 
 Data and trained models are not in the repository: they come from a private home.
 
 ## Next steps
 
-1. Check the forecast on the rest of winter 2026/27, which took no part in choosing it.
+1. Check the forecast on the rest of winter 2026/27 as it arrives: `model/score.py --since 2026-12-01`.
 2. Record the valve openings, so that a model can learn what heating does.
 3. Get data from more rooms and homes, to make it work for any room.
-4. Run a model on the ESP32 without letting it control anything.
+4. Run the [prediction-only package](esphome/README.md) on an ESP32. It is validated, not yet compiled.
 5. Only then, let it choose valve openings.

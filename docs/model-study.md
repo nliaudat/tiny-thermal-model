@@ -77,6 +77,16 @@ No single change made a clear difference, and combining the helpful ones did not
 
 The five are merged into one network of 80 and 40 neurons with identical output, so the device runs a single file per horizon (about 25 KB each). The test winters have now been looked at several times: the next winter is the real check.
 
+## One model for the device
+
+`python model/general.py` trains the chosen network (the merged five) and keeps all six times ahead in **one model**: `[1, 30]` in, six temperature changes out. Its test errors are those of "Average of five" above, 8.8 % better than "no change".
+
+The device runs it as plain C++ (`model/output/forecast_model.h`, about 24 KB of weights), so no TensorFlow Lite component is needed. On a PC, the C++ and `forecast.tflite` differ by less than 0.00001 °C.
+
+A variant with the time ahead as a 31st input, one output, was tried: 7.7 % better than "no change", so it was not kept.
+
+"One model" refers to the times ahead only: it is still no better than "no change" on a room it never saw (see above).
+
 ## Next improvements
 
 1. Retrain after each winter.
@@ -86,4 +96,4 @@ The five are merged into one network of 80 and 40 neurons with identical output,
 
 ## Files
 
-`model/output/forecast_<hours>h.tflite` (last written by `improve.py`, the merged model), one per horizon, with a `[1, 30]` input and a `[1, 1]` output in °C. The inputs are computed features, listed in order in `model/output/forecast_report.json`, not raw values. Not tested on an ESP32.
+`model/output/forecast_model.h` and `forecast.tflite`, from `general.py`. Their inputs are computed features, listed in order in `model/output/forecast_report.json`, not raw values. The separate models of `forecast.py` and `improve.py` are written to `model/output/per_horizon/`. Nothing has been tested on an ESP32.

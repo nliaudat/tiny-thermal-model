@@ -116,7 +116,7 @@ def network(x_train, y_train, x_val, y_val, seed, hidden=(32, 16), epochs=40,
     model = torch.nn.Sequential(
         torch.nn.Linear(x.shape[1], hidden[0]), torch.nn.ReLU(),
         torch.nn.Linear(hidden[0], hidden[1]), torch.nn.ReLU(),
-        torch.nn.Linear(hidden[1], len(HOURS)))
+        torch.nn.Linear(hidden[1], y_train.shape[1]))
     with torch.no_grad():  # start from "no change"
         model[-1].weight *= 0.1
         model[-1].bias.zero_()
@@ -298,7 +298,8 @@ def main():
     rows_test["final"] = rows["trained with 2024-25 added"]
 
     args.out.mkdir(parents=True, exist_ok=True)
-    export(final, names, args.out)
+    (args.out / "per_horizon").mkdir(exist_ok=True)
+    export(final, names, args.out / "per_horizon")
     report = {"inputs": names, "test": {k: v.tolist() for k, v in rows_test.items()}}
     (args.out / "forecast_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(f"\nExported forecast_<hours>h.tflite to {args.out}")

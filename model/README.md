@@ -1,42 +1,12 @@
 # Model
 
-Trains the zone temperature forecast from `data/history_5m.csv` (see [tools/influx_import](../tools/influx_import/README.md)).
-
-## Use
+Training, evaluation and quantization. The data comes from `data/raw_data` (see [collecting.md](../docs/collecting.md)); the order of the steps is in [training.md](../docs/training.md).
 
 From the repository root:
 
 ```powershell
 pip install -r model/requirements.txt
 ```
-
-```powershell
-python model/train.py
-```
-
-The default zone is the open space (`--rooms dining,kitchen,living --valves 3,4,5`). Other options: `--horizons 1,3,6`, `--val-from`, `--test-from`, `--seed`.
-
-Only October to April is used. Data is split by date: training, then validation from `--val-from`, then test from `--test-from`.
-
-## What is compared
-
-| Name | Meaning |
-|---|---|
-| no change | The temperature stays as it is |
-| linear | Least squares on the same inputs |
-| network | Two small layers (16 and 8 neurons) |
-
-For each, the script shows the mean error on the test period, and what the model expects from opening the valve 25 % more. A model that often predicts a lower temperature for a more open valve must not be used for control.
-
-The linear model is a simple stand-in, not yet the physical (RC) model described in [data.md](../docs/data.md).
-
-## Output
-
-`model/output/` (ignored by Git) holds one `zone_<hours>h.tflite` per horizon and `report.json`.
-
-Input `[1, 13]` float32, raw values in the order listed under `features` in `report.json`. Output `[1, 1]`: temperature change in °C.
-
-`valve_planned` is the average opening planned between now and the horizon.
 
 ## Controller for any room
 
@@ -88,3 +58,23 @@ The `.espdl` models take **scaled features**, not raw values: `(target-room)/2`,
 ## Forecast on real data
 
 `forecast.py` compares inputs and models on `data/training/real_1min.parquet` and exports the chosen one. See [the study](../docs/model-study.md).
+
+## Valve model from real data
+
+```powershell
+python model/valve.py
+```
+
+Present values only: outdoor °C, solar W/m², room °C, target °C, to a valve opening. In C++: `thermal_valve::valve_opening(outdoor, solar, room, target)` from `model/output/valve_model.h`.
+
+It learns from hindsight on the recorded data: the applied opening, corrected by how far the room was from 0.25 °C below target one hour later. The applied openings are calculated from the control formulas, as they were not recorded.
+
+Tested in simulated rooms only:
+
+| Controller | Mean error °C | Within 0.5 °C | Above target on average | Valve travel per day |
+|---|---|---|---|---|
+| This model | 0.97 | 52 % | +0.13 °C | 1.62 |
+| tanh 0.70 | 0.98 | 48 % | +0.07 °C | 1.16 |
+| PI | 0.91 | 55 % | +0.29 °C | 1.06 |
+
+It opens about 1 % at target, 10 % when 0.25 °C too cold, 44 % at 0.5 °C and 98 % at 1 °C. The weather changes the result little. A steeper version without the margin kept more time within 0.5 °C (55 %) but ran 0.36 °C warm.

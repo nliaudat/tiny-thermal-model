@@ -4,7 +4,7 @@ From the data to a model file. Build the data first: see [collecting.md](collect
 
 ## Set up
 
-Tested with Python 3.12 on a PC, without a GPU.
+Tested with Python 3.12 on a PC, without a GPU. There, building the tables and `forecast.py` took about a minute each, `calibrate.py` and `quantize.py` about 3 minutes, and `controller.py` 20 minutes.
 
 ```powershell
 python -m venv .venv
@@ -28,7 +28,6 @@ pip install -r model/requirements.txt
 |---|---|---|---|
 | Forecast the room temperature | `forecast.py` | `data/training/real_1min.parquet` | No |
 | Improve that forecast | `improve.py` | the same | No |
-| Forecast for a planned valve opening | `train.py` | `data/history_5m.csv` | Yes |
 | Controller learned in simulated rooms | `controller.py` | nothing | Output |
 | Adapt that controller to your rooms | `calibrate.py` | `data/real/rooms_15min.csv`, `controller.py` | Output |
 | int8 files for ESP-DL | `quantize.py` | `controller.py` | Output |
@@ -45,9 +44,15 @@ python model/forecast.py
 python model/improve.py
 ```
 
-`forecast.py` compares sets of inputs, keeps the best one on the validation winter and exports it. `improve.py` then tries changes on two earlier winters, merges five models of the best one, and **overwrites** the `forecast_<hours>h.tflite` files.
+```powershell
+python model/general.py
+```
 
-If `improve.py` picks a change that adds inputs, `forecast_report.json` no longer describes the exported files: check `config` in `improve_report.json`.
+`general.py` writes the model the device uses, one for all six times ahead: `forecast_model.h` and `forecast.tflite`.
+
+`forecast.py` compares sets of inputs, keeps the best one on the validation winter and exports it. `improve.py` then tries changes on two earlier winters, merges five models of the best one. Both are studies: they write one file per horizon to `model/output/per_horizon/`.
+
+`general.py` has its own fixed choice, in `CONFIG`. If `improve.py` picks another one, change it there.
 
 ### Winters
 
@@ -60,16 +65,6 @@ The winters are written in the scripts, not given as options:
 | `calibrate.py` | `TEST_SEASONS` | the older ones | none | 2025/26 on |
 
 With other data, change them first. `forecast.py` needs at least three winters, the last one for the test, and its two extra comparisons (water temperatures, "latest winter added") name `2024-25` and two dates of 2025: adapt or remove them. It also turns times into `Europe/Zurich` for the time of day.
-
-## Forecast with a valve input
-
-```powershell
-python model/train.py --rooms dining,kitchen,living --valves 3,4,5 --val-from 2026-01-01 --test-from 2026-10-01
-```
-
-Give the rooms of one thermal zone and their channels. Other options: `--data`, `--horizons 1,3,6`, `--seed`, `--out`.
-
-It needs the valve positions from the [InfluxDB export](collecting.md#b-influxdb-export). It writes `zone_<hours>h.tflite` from the constrained network, which cannot predict a lower temperature for a more open valve, and `report.json`.
 
 ## Controller
 
@@ -99,7 +94,6 @@ Makes the int8 `.espdl` files. See [model/README.md](../model/README.md#quantiza
 - Look at every horizon, not only the mean.
 - Run other seeds. A difference smaller than the spread between seeds is noise.
 - Choose on validation winters, then look at the test winters. Every further look makes the test score more optimistic.
-- With a valve input, check `valve_wrong_way` and `valve_no_effect` in `report.json` before any use for control.
 - A simulated result says nothing certain about a real room.
 
 Results so far: [model-study.md](model-study.md) and [model/README.md](../model/README.md).
@@ -110,4 +104,10 @@ Results so far: [model-study.md](model-study.md) and [model/README.md](../model/
 2. First score the existing model on the new winter: it is the only untouched test.
 3. Then move that winter into training and train again.
 
-No script scores a saved model on new data yet: add the new winter to `TEST` and compare before changing `TRAIN`. `forecast.py` trains again from the same data and seed, so the result is close to the previous model, not guaranteed identical.
+For step 2, after rebuilding the tables, score the exported forecast files. Give the first day of the new data:
+
+```powershell
+python model/score.py --since 2026-12-01
+```
+
+It compares `forecast.tflite` with "no change". Options: `--data`, `--models`.

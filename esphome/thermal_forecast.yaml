@@ -1,0 +1,58 @@
+# Prediction only: publishes the forecast room temperature and controls nothing.
+# Include it as a package and set the substitutions to your own sensor ids.
+# Paths are relative to the main configuration file, which must be in this folder.
+
+substitutions:
+  forecast_room_sensor: forecast_room
+  forecast_target_sensor: forecast_target
+  forecast_outdoor_sensor: forecast_outdoor
+  forecast_solar_sensor: forecast_solar
+  forecast_time_id: forecast_time
+  forecast_models: ../model/output
+
+esphome:
+  includes:
+    - forecast_features.h
+    - ${forecast_models}/forecast_model.h  # written by model/general.py
+
+globals:
+  - id: forecast_history
+    type: thermal::History
+
+sensor:
+  - {platform: template, id: forecast_1h, name: "Forecast 1 h", unit_of_measurement: "°C", accuracy_decimals: 2}
+  - {platform: template, id: forecast_3h, name: "Forecast 3 h", unit_of_measurement: "°C", accuracy_decimals: 2}
+  - {platform: template, id: forecast_6h, name: "Forecast 6 h", unit_of_measurement: "°C", accuracy_decimals: 2}
+  - {platform: template, id: forecast_12h, name: "Forecast 12 h", unit_of_measurement: "°C", accuracy_decimals: 2}
+  - {platform: template, id: forecast_24h, name: "Forecast 24 h", unit_of_measurement: "°C", accuracy_decimals: 2}
+  - {platform: template, id: forecast_48h, name: "Forecast 48 h", unit_of_measurement: "°C", accuracy_decimals: 2}
+  - platform: template
+    name: "Forecast history"
+    unit_of_measurement: "h"
+    accuracy_decimals: 0
+    update_interval: 15min
+    lambda: return id(forecast_history).hours_filled();
+
+interval:
+  - interval: 1min
+    then:
+      - lambda: |-
+          auto &history = id(forecast_history);
+          history.add(id(${forecast_room_sensor}).state, id(${forecast_target_sensor}).state,
+                      id(${forecast_outdoor_sensor}).state, id(${forecast_solar_sensor}).state);
+          static int minutes = 0;
+          if (++minutes < 15)
+            return;
+          minutes = 0;
+          history.close_step();
+
+          auto now = id(${forecast_time_id}).now();
+          static float x[thermal::INPUTS];
+          if (!now.is_valid() || !history.features(now.hour + now.minute / 60.0f, now.day_of_year, x))
+            return;  // the first 48 hours after a restart only record
+          float change[thermal::OUTPUTS];
+          thermal::predict(x, change);
+          sensor::Sensor *const outputs[] = {id(forecast_1h), id(forecast_3h), id(forecast_6h),
+                                             id(forecast_12h), id(forecast_24h), id(forecast_48h)};
+          for (int i = 0; i < thermal::OUTPUTS; i++)
+            outputs[i]->publish_state(history.room_now() + change[i]);

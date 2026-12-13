@@ -1,6 +1,6 @@
 # Collecting data
 
-How to record a home, get the records onto a PC and turn them into training data. What each signal is for, and the traps to avoid, are in [data.md](data.md).
+The data comes from the files in `data/raw_data/`. This page gives their format and how to turn them into training data. What each signal is for, and the traps to avoid, are in [data.md](data.md).
 
 Start early: floor heating is slow, and only the heating months count (October to April).
 
@@ -19,36 +19,7 @@ The valve position is what the controller believes, from motor run time and end 
 
 Also write down what changes over time: the control curve and its settings, renamed entities, replaced sensors, holidays, work on the house. It cannot be recovered from the numbers later.
 
-## Keep the history
-
-Home Assistant keeps only 10 days by default, which is not enough. Send the data to a long term database before the heating season, for example InfluxDB v2 with the [Home Assistant InfluxDB integration](https://www.home-assistant.io/integrations/influxdb/). Include at least:
-
-```yaml
-influxdb:
-  # connection settings: see the integration documentation
-  include:
-    domains:
-      - climate
-      - cover
-    entities:
-      - sensor.heating_circuit_input_temp
-      - sensor.heating_circuit_output_temp
-      - sensor.outdoor_temperature
-      - sensor.solar_radiation
-```
-
-Use your own entity names. Check after a few days that each signal arrives, and that the bucket has no short retention period.
-
-## Get the data onto the PC
-
-There are two routes. They give **different files for different scripts**.
-
-| Route | File | Used by | Valve opening |
-|---|---|---|---|
-| A. Raw CSV files | `data/raw_data/*.csv` | `forecast.py`, `improve.py`, `calibrate.py` | No |
-| B. InfluxDB export | `data/history_5m.csv` | `train.py` | Yes |
-
-### A. Raw CSV files
+## Raw files
 
 One file per signal in `data/raw_data/`, **without a header line**, two columns: UTC time and value.
 
@@ -57,7 +28,7 @@ One file per signal in `data/raw_data/`, **without a header line**, two columns:
 2026-01-15 06:01:00,21.4
 ```
 
-No script of this repository writes these files: export them from your own database, at one value per minute. These names are expected, and all must exist:
+No script of this repository writes these files. They hold one value per minute, and all must exist:
 
 | File | Content |
 |---|---|
@@ -70,15 +41,11 @@ No script of this repository writes these files: export them from your own datab
 
 The room names are listed in `ROOMS` at the top of `tools/raw_convert/convert_raw.py`: change it for another home. `tools/analysis/measure_inertia.py` has its own list.
 
-Do not fill gaps when exporting. A day on which a signal never changes is treated as filled and removed (targets excepted).
+Do not fill gaps when adding data. A day on which a signal never changes is treated as filled and removed (targets excepted).
 
-### B. InfluxDB export
+**There are no valve positions**, so no model trained on this data can say what another valve opening would do.
 
-See [tools/influx_import](../tools/influx_import/README.md). Edit `ZONES`, `VALVES` and `SHARED` in the script first.
-
-**Known limit:** the script reads valve positions from `sensor.ch<N>_position`, the entities of older installations. The current controller publishes them as `current_position` of a `cover`, which the script does not read. Check the `ch<N>_position` rows of `data/signals.csv`: if they are empty or stop at some date, `signals()` needs an extra query for the cover, written to the same column.
-
-## Build the training tables (route A)
+## Build the training tables
 
 From the repository root:
 
@@ -103,7 +70,6 @@ Before training:
 1. The row count and first and last date printed per room match what you expect.
 2. No winter is missing or mostly empty.
 3. Plot a few weeks: no steps after a sensor change, no flat stretches, no impossible values.
-4. After route B, read `data/signals.csv`: each column has values over the whole period.
 
 ```powershell
 python tools/analysis/measure_inertia.py
@@ -113,7 +79,7 @@ This shows how slowly your rooms react ([background](floor-heating-inertia.md)).
 
 ## Record the effect of the valve
 
-Under normal control, the valve opens because the room is cold, so the records cannot say what opening it does. To learn that, vary the openings on purpose:
+This needs valve openings, which `data/raw_data` does not hold: they would have to be recorded first. Under normal control, the valve opens because the room is cold, so records alone cannot say what opening it does. To learn that, vary the openings on purpose:
 
 - One zone, for several weeks in the heating season.
 - A different opening every day or two, since the floor reacts over many hours. Choose it from a random list, not from the weather.

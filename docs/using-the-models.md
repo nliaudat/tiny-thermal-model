@@ -1,17 +1,19 @@
 # Using the model files
 
-What each file in `model/output/` expects. **None has run on an ESP32 or controlled a heating system.** The plan for the device is in [design.md](design.md).
+What each file in `model/output/` expects. **None has run on an ESP32 or controlled a heating system.** For the forecast, an ESPHome package that only publishes predictions is in [esphome](../esphome/README.md); it computes the inputs below. The wider plan is in [design.md](design.md).
 
 | File | Made by | Input | Output |
 |---|---|---|---|
-| `forecast_<hours>h.tflite` | `forecast.py`, `improve.py` | 30 computed features | temperature change, °C |
-| `zone_<hours>h.tflite` | `train.py` | 13 values, see `report.json` | temperature change, °C |
+| `forecast_model.h` | `general.py` | 30 computed features | temperature change after 1, 3, 6, 12, 24 and 48 h, °C |
+| `forecast.tflite` | `general.py` | the same | the same, `[1, 6]` |
+| `per_horizon/forecast_<hours>h.tflite` | `forecast.py`, `improve.py` | 30 computed features | one change, °C: for study |
+| `valve_model.h`, `valve.tflite` | `valve.py` | outdoor, solar, room, target, raw values | valve, limit to 0..1 |
 | `controller.tflite` | `controller.py` | outdoor, solar, room, target | valve 0 to 1 |
 | `controller_need.tflite` | `controller.py` | the same, plus heating need | valve 0 to 1 |
 | `controller_rooms.tflite` | `calibrate.py` | the same, plus heating need | valve 0 to 1 |
 | `controller_need_*.espdl` | `quantize.py` | 5 **scaled** features | valve 0 to 1 |
 
-All `.tflite` files take and give float32. Temperatures are in °C and solar radiation in W/m².
+`forecast_model.h` is the same model as plain C++, with a `thermal::predict(features, change)` function and no library. It is what the ESPHome package runs; `tflite_tabular` cannot read six outputs as values. All `.tflite` files take and give float32. Temperatures are in °C and solar radiation in W/m².
 
 ## Forecast inputs
 

@@ -192,7 +192,9 @@ def main():
             average = np.mean([m(x[mask]) for m in models], axis=0)
             if np.abs(predict(x[mask]) - average).max() > 1e-4:
                 raise SystemExit("The merged network differs from the average")
-            f.export(predict, data.inputs(chosen["groups"])[0], f.ROOT / "model" / "output")
+            out = f.ROOT / "model" / "output" / "per_horizon"
+            out.mkdir(parents=True, exist_ok=True)
+            f.export(predict, data.inputs(chosen["groups"])[0], out)
         truth = data.change[mask]
         error = f.mae(predict(x[mask]), truth)
         none = f.mae(np.zeros_like(truth), truth)

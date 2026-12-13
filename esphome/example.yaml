@@ -1,0 +1,43 @@
+# A separate ESP32 that reads one room from Home Assistant and publishes forecasts.
+# Change the entity ids, and give wifi_ssid and wifi_password in secrets.yaml.
+
+esphome:
+  name: thermal-forecast
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+api:
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+time:
+  - platform: homeassistant
+    id: forecast_time
+    timezone: Europe/Zurich
+
+packages:
+  forecast: !include thermal_forecast.yaml
+
+sensor:
+  - platform: homeassistant
+    id: forecast_room
+    entity_id: climate.dining
+    attribute: current_temperature
+  - platform: homeassistant
+    id: forecast_target
+    entity_id: climate.dining
+    attribute: temperature
+  - platform: homeassistant
+    id: forecast_outdoor
+    entity_id: sensor.outdoor_temperature
+  - platform: homeassistant
+    id: forecast_solar
+    entity_id: sensor.solar_radiation
