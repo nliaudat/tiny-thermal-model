@@ -44,12 +44,12 @@ Outdoor temperature, sunshine and thermostat targets recorded from 2025/26 on, a
 
 ## What it shows
 
-- **Only the model with the heating need beats PI**, and by little: 0.85 against 0.90 °C, 0.02 °C on measured weather. It also needs no more valve movement than PI or tanh.
+- **Only the model with the heating need beats PI**, and by little: 0.85 against 0.90 °C, 0.02 °C on measured weather. Its valve movement is close to PI: 2.00 against 1.95 per day, and 2.05 against 1.70 on measured weather.
 - **tanh 0.70 uses the least heat** of the usable controllers, but keeps rooms within 0.5 °C less often. PI and tanh 2.0 get more comfort for about 2 % more heat.
 - **The valve model from real records** beats tanh 0.70 by little and does not reach PI. It moves the valves much more: it reacts steeply, so sensor noise becomes movement.
 - **The 4-input simulated-room model** moves the valves twice as much as tanh.
 - **Do not use the model tuned to this home's rooms.** The fitted rooms did not predict better than "no change", and on measured targets it runs more than 1 °C cold. Its low heat use comes from that.
-- **Linear is the worst of all:** 1.22 °C against 0.99 for tanh, rooms 0.6 to 0.7 °C warm and about 5 % more heat, because the valve is still half open at target.
+- **Linear is the worst of the three curves:** 1.22 °C against 0.99 for tanh, rooms 0.6 to 0.7 °C warm and about 5 % more heat, because the valve is still half open at target.
 
 ## Limits
 
