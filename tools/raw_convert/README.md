@@ -8,7 +8,7 @@ python tools/raw_convert/convert_raw.py
 
 ## Input
 
-`data/raw_data/`, files without header, two columns (UTC time, value):
+`data/raw_data/`, files without header, two columns (UTC time, value), as `.csv` or `.csv.gz` (`pack_raw.py` makes the compressed copies):
 `<room>_temperature.csv`, `<room>_target_temperature.csv`, `outdoor_temperature.csv`, `solar_radiation.csv`, `heating_circuit_input_temp.csv`.
 
 ## Output

@@ -57,7 +57,7 @@ The first two predate the code and describe the initial plan.
 | [model](model/README.md) | Training, evaluation, quantization |
 | [esphome](esphome/README.md) | Forecasting on an ESP32, without controlling anything |
 
-Data and trained models are not in the repository: they come from a private home.
+The [baseline measurements](data/README.md) of one house are included, so the results can be reproduced. Derived tables and trained models are not: the scripts build them.
 
 ## Next steps
 

@@ -44,7 +44,7 @@ def write_header(layers, path, namespace="thermal",
 
     inputs = layers[0][0].shape[1]
     sizes = [len(b) for _, b in layers]
-    text = ("// Written by model/general.py. Trained on private data: do not publish.\n"
+    text = ("// Written by model/general.py. Trained on one home's records.\n"
             f"#pragma once\n\nnamespace {namespace} {{\n\n"
             f"static const int INPUTS = {inputs};\nstatic const int OUTPUTS = {sizes[-1]};\n\n")
     for i, (weight, bias) in enumerate(layers):

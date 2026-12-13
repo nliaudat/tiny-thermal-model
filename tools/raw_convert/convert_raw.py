@@ -28,7 +28,10 @@ TANH_SINCE = pd.Timestamp("2024-10-01", tz="UTC")
 
 def read(folder, name):
     """One signal at 15 minute steps. Days without any change are filled gaps: removed."""
-    series = pd.read_csv(folder / f"{name}.csv", header=None, names=["time", name],
+    path = folder / f"{name}.csv"
+    if not path.exists():  # the published copy is compressed
+        path = folder / f"{name}.csv.gz"
+    series = pd.read_csv(path, header=None, names=["time", name],
                          parse_dates=["time"], index_col="time")[name]
     series = pd.to_numeric(series, errors="coerce").dropna()
     series = series[~series.index.duplicated()].sort_index().tz_localize("UTC")

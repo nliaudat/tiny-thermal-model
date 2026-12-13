@@ -1,5 +1,10 @@
-# Home history and credentials stay local: this repository is public
-data/
+# Only the compressed raw measurements are published. Everything else derived from the
+# home stays local, and so do credentials: this repository is public.
+data/*
+!data/README.md
+!data/raw_data/
+data/raw_data/*
+!data/raw_data/*.csv.gz
 *.csv
 *.parquet
 .env
@@ -8,5 +13,5 @@ secrets.yaml
 __pycache__/
 .venv/
 
-# Trained from private history
+# Trained models: built by the scripts
 model/output/

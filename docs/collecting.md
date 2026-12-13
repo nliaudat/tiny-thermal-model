@@ -90,4 +90,10 @@ This has not been tried yet with this project.
 
 ## Privacy
 
-The records show when people are home. `data/` and `*.csv` are ignored by Git: keep them that way, and never put addresses or tokens in a file of this repository.
+The records show when people are home. This repository publishes [one house's measurements](../data/README.md) on purpose: `data/raw_data/*.csv.gz` is the only part of `data/` that Git includes. With your own data, do not push it to a public copy unless you mean to. Never put addresses or tokens in a file of this repository.
+
+To refresh the published files after adding data:
+
+```powershell
+python tools/raw_convert/pack_raw.py
+```
