@@ -89,12 +89,28 @@ A variant with the time ahead as a 31st input, one output, was tried: 7.7 % bett
 
 "One model" refers to the times ahead only: it is still no better than "no change" on a room it never saw (see above).
 
+## Valve openings as inputs
+
+The openings are recorded since April 2024. `model/with_valves.py` adds those of the room's own valve: now, and averaged 0-3, 3-12, 12-24 and 24-48 hours ago, plus a flag for winters without them. Only openings up to the moment of the prediction are used. Its data files are not part of the published raw data.
+
+Error compared with "no change", same network and winters, test on 2025-26 onwards (33 weeks):
+
+| | without valves | with valves |
+|---|---|---|
+| 5 networks merged, four different sets | -7.5 to -8.8 % | -10.5 to -11.0 % |
+| single networks, mean of 20 | -6.3 % | -8.4 % |
+| trained on 2024-25 only, 5 merged | -4.3 % | -4.5 % |
+
+With all 20 networks averaged and the test weeks drawn again at random, the gain is 3.0 points, 95 % range 1.4 to 4.5, and it holds at every time ahead. It is small in degrees: at 48 hours, 0.368 becomes 0.354 °C in the first set.
+
+The first published model does not use the valves; a [second version](forecast-valves-model.md) does. This result says nothing about what a different opening would do: the openings were decided by the control formula from the room temperature.
+
 ## Next improvements
 
 1. Retrain after each winter.
 2. Add the water temperatures to the main model once two winters have them.
 3. Record more rooms, or rooms of other homes, to make it work for any room.
-4. Record the valve openings, so that the model can be used to choose them.
+4. Vary the openings on purpose for a while, so that a model can learn what heating does and choose them.
 
 ## Files
 

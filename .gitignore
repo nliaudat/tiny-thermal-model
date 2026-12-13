@@ -19,3 +19,6 @@ model/output/*
 !model/output/forecast.tflite
 !model/output/forecast_model.h
 !model/output/forecast_report.json
+!model/output/forecast_valves.tflite
+!model/output/forecast_valves_model.h
+!model/output/forecast_valves_report.json

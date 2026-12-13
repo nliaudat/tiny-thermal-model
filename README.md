@@ -47,6 +47,7 @@ Background:
 - [Valve model study](docs/valve-study.md): how the valve model learns, and how it compares
 - [Comparison with linear, tanh and PI](docs/comparison.md): every controller under identical conditions
 - [Forecast model specification](docs/forecast-model-spec.md): everything needed to run it in a component, with test values
+- [Forecast with valve openings, explained](docs/forecast-valves-model.md): a second version that also knows the past openings
 
 The first two predate the code and describe the initial plan.
 

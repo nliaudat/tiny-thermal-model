@@ -20,6 +20,7 @@ esphome run esphome/example.yaml
 - The model learned from four rooms of one house. On a room it never saw, such a model was worse than assuming no change.
 - One room per device. The target is read from the `temperature` attribute, which a thermostat in heat/cool mode does not have.
 - `forecast_features.h` needs no ESPHome, so it can be tested on a PC.
+- `valve_features.h` adds the six valve inputs of the [second forecast version](../docs/forecast-valves-model.md). No package uses it yet.
 
 ## Checking the forecasts
 
