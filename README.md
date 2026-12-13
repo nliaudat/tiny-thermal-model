@@ -46,6 +46,7 @@ Background:
 - [Forecast model study](docs/model-study.md): which inputs and models were tested, and the results
 - [Valve model study](docs/valve-study.md): how the valve model learns, and how it compares
 - [Comparison with linear, tanh and PI](docs/comparison.md): every controller under identical conditions
+- [Forecast model specification](docs/forecast-model-spec.md): everything needed to run it in a component, with test values
 
 The first two predate the code and describe the initial plan.
 
