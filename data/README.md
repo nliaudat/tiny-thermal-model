@@ -8,6 +8,10 @@ Measurements of one house with water-based floor heating, published so that the 
 | Rooms | bathroom, bedroom, dining (an open living area), office |
 | Times | UTC |
 
+## Licence
+
+[CC BY 4.0](LICENSE). Credit: Nicolas Liaudat, https://github.com/nliaudat/tiny-thermal-model. The code of the repository is under [MIT](../LICENSE).
+
 ## Files
 
 `raw_data/*.csv.gz`, compressed CSV without a header line, two columns: time and value.

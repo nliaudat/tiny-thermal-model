@@ -66,3 +66,8 @@ The [baseline measurements](data/README.md) of one house are included, so the re
 3. Get data from more rooms and homes, to make it work for any room.
 4. Run the [prediction-only package](esphome/README.md) on an ESP32. It is validated, not yet compiled.
 5. Test the valve model against PI on one real room, before letting either replace the present curve.
+
+## Licence
+
+- **Code and documentation:** [MIT](LICENSE).
+- **Measurements in `data/`:** [Creative Commons Attribution 4.0](data/LICENSE) (CC BY 4.0). Reuse them for any purpose, with credit to Nicolas Liaudat and a link to this repository.

@@ -2,6 +2,7 @@
 # home stays local, and so do credentials: this repository is public.
 data/*
 !data/README.md
+!data/LICENSE
 !data/raw_data/
 data/raw_data/*
 !data/raw_data/*.csv.gz
