@@ -1,0 +1,142 @@
+# Test of the controller with heating need on the dining room of floor-heating-controller:
+# one open space, one temperature sensor, channels 3, 4 and 5.
+#
+# Watch mode (default): publishes what the model would open, and moves nothing.
+# Control mode (dining_control: "true"): this package drives channels 3, 4 and 5.
+# Then those three must use packages/heating_channel_remote_controlled.yaml, or the
+# tanh package keeps moving them too. See README.md in this folder.
+
+substitutions:
+  dining_control: "false"
+  dining_room_sensor: living_room_temperature_sensor
+  dining_outdoor_entity: sensor.outdoor_temperature
+  dining_solar_entity: sensor.solar_radiation
+
+esphome:
+  includes:
+    - controller_need.h  # written by model/export_controller.py, copied next to the configuration
+
+globals:
+  # Averages of about 2 days behind the heating need, kept over a restart
+  - id: dining_effort
+    type: float
+    restore_value: true
+    initial_value: "0.2"
+  - id: dining_demand
+    type: float
+    restore_value: true
+    initial_value: "-1000.0"  # not started yet
+  - id: dining_opening
+    type: float
+
+binary_sensor:
+  - platform: status
+    id: dining_ha_status
+    internal: true
+
+switch:
+  - platform: template
+    id: dining_use_model
+    name: "Dining: model drives the valves"
+    optimistic: true
+    restore_mode: ALWAYS_OFF  # off after every restart: tanh, as before
+
+sensor:
+  - platform: homeassistant
+    id: dining_outdoor
+    entity_id: ${dining_outdoor_entity}
+  - platform: homeassistant
+    id: dining_solar
+    entity_id: ${dining_solar_entity}
+  - platform: template
+    id: dining_suggestion
+    name: "Dining: model opening"
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+  - platform: template
+    id: dining_tanh
+    name: "Dining: tanh opening"
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+  - platform: template
+    id: dining_need
+    name: "Dining: heating need"
+    unit_of_measurement: "%/°C"
+    accuracy_decimals: 2
+
+script:
+  # One valve at a time: channels 3 and 4 share their motor current sensor, and so do 5 and 6
+  - id: dining_move
+    mode: restart
+    then:
+      - wait_until:
+          timeout: 3min
+          condition:
+            lambda: return id(CH3_cover).current_operation == COVER_OPERATION_IDLE && id(CH4_cover).current_operation == COVER_OPERATION_IDLE;
+      - lambda: |-
+          if (fabsf(id(CH3_cover).position - id(dining_opening)) > id(${id_prefix}min_movement).state / 100)
+            id(CH3_cover).make_call().set_position(id(dining_opening)).perform();
+      - delay: 1s
+      - wait_until:
+          timeout: 3min
+          condition:
+            lambda: return id(CH3_cover).current_operation == COVER_OPERATION_IDLE && id(CH4_cover).current_operation == COVER_OPERATION_IDLE;
+      - lambda: |-
+          if (fabsf(id(CH4_cover).position - id(dining_opening)) > id(${id_prefix}min_movement).state / 100)
+            id(CH4_cover).make_call().set_position(id(dining_opening)).perform();
+      - delay: 1s
+      - wait_until:
+          timeout: 3min
+          condition:
+            lambda: return id(CH5_cover).current_operation == COVER_OPERATION_IDLE && id(CH6_cover).current_operation == COVER_OPERATION_IDLE;
+      - lambda: |-
+          if (fabsf(id(CH5_cover).position - id(dining_opening)) > id(${id_prefix}min_movement).state / 100)
+            id(CH5_cover).make_call().set_position(id(dining_opening)).perform();
+
+interval:
+  - interval: 15min
+    startup_delay: 2min
+    then:
+      - lambda: |-
+          const float room = id(${dining_room_sensor}).state;
+          const float target = id(dining_thermostat).target_temperature_low;
+          if (std::isnan(room) || std::isnan(target))
+            return;  // nothing safe to do: leave the valves
+
+          // Home Assistant values go stale when the connection is lost
+          const bool connected = id(dining_ha_status).state;
+          const float outdoor = connected ? id(dining_outdoor).state : NAN;
+          const float solar = connected ? id(dining_solar).state : NAN;
+          const bool complete = !std::isnan(outdoor) && !std::isnan(solar);
+
+          // heating need, from the openings really applied; computed before adding this step
+          float need = NAN;
+          if (complete) {
+            const float applied = (id(CH3_cover).position + id(CH4_cover).position + id(CH5_cover).position) / 3;
+            if (id(dining_demand) < -500)
+              id(dining_demand) = room - outdoor;
+            need = id(dining_effort) / std::max(id(dining_demand), 3.0f);
+            const float keep = 1.0f - 1.0f / 192;
+            id(dining_effort) = keep * id(dining_effort) + (1 - keep) * applied;
+            id(dining_demand) = keep * id(dining_demand) + (1 - keep) * (room - outdoor);
+            id(dining_need).publish_state(need * 100);
+          }
+
+          const float tanh_opening = std::min(1.0f, std::max(0.0f, tanhf(0.70f * (target - room))));
+          id(dining_tanh).publish_state(tanh_opening * 100);
+          float model = NAN;
+          if (complete) {
+            model = thermal_need::valve_opening(outdoor, solar, room, target, need);
+            id(dining_suggestion).publish_state(model * 100);
+          }
+
+          if (!${dining_control})
+            return;  // watch mode
+          if (id(dining_thermostat).preset == climate::CLIMATE_PRESET_SLEEP)
+            return;
+          float opening = id(dining_use_model).state && complete ? model : tanh_opening;
+          opening *= id(${id_prefix}boost_factor).state / 100;
+          if (id(dining_thermostat).mode == climate::CLIMATE_MODE_OFF)
+            opening = 0;
+          id(dining_opening) = std::min(1.0f, std::max(0.0f, opening));
+          id(dining_move).execute();

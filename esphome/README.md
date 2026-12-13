@@ -26,3 +26,42 @@ esphome run esphome/example.yaml
 Record the forecast sensors in Home Assistant and compare each with the temperature measured that many hours later. To score the same model on new raw data on a PC, use `model/score.py`.
 
 This package does the forecast only. The [valve model](../docs/using-the-models.md#valve-model) is not part of it.
+
+## Testing the controller on the dining room
+
+`dining_valve.yaml` is a package for [floor-heating-controller](https://github.com/nliaudat/floor-heating-controller). It runs the controller with heating need for the dining open space: one sensor, channels 3, 4 and 5.
+
+**State:** both modes pass `esphome config` on a copy of the controller. The code in its lambdas has **not been compiled**, and nothing has run on a device.
+
+### Set up
+
+1. `python model/controller.py`, then `python model/export_controller.py`.
+2. Copy `model/output/controller_need.h` and `esphome/dining_valve.yaml` next to the controller's `config.yaml`.
+3. Add to its `packages:`: `dining_test: !include dining_valve.yaml`
+4. Set `dining_outdoor_entity` and `dining_solar_entity` if yours differ.
+
+### 1. Watch (1 to 2 weeks)
+
+Nothing moves differently. Compare in Home Assistant **Dining: model opening** with **Dining: tanh opening** and the room temperature. The heating need starts from a default and needs a few days to settle.
+
+Go on only if the model opens when the room is cold, closes when it is warm, and never jumps without reason.
+
+### 2. Drive the valves
+
+In `config.yaml`, set channels 3, 4 and 5 to `packages/heating_channel_remote_controlled.yaml`, and include the package with control on:
+
+```yaml
+dining_test: !include {file: dining_valve.yaml, vars: {dining_control: "true"}}
+```
+
+The switch **Dining: model drives the valves** then selects the model or tanh. It is off after every restart. With a missing sensor or a lost Home Assistant connection the package falls back to tanh. It follows the **dining** thermostat only: the living and kitchen targets are ignored.
+
+To go back, restore `heating_channel_tanh.yaml` for the three channels and remove `dining_control`.
+
+### 3. Judge
+
+The floor is slow: compare whole weeks, alternating model and tanh, with similar weather. Note the share of time within 0.5 °C of the target and the average opening.
+
+### What a replay of the records shows
+
+On the dining records of October 2025 to November 2026, the model would have opened almost as tanh did: 5.8 % on average against 7.6 %, differing by more than 20 points 3 % of the time. When more than 1 °C too cold it opens about 77 %, against nearly 100 %. A replay cannot show what the room temperature would have been.
